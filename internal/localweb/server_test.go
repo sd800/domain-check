@@ -81,7 +81,7 @@ func TestWebOriginHostTokenAndRemoteBoundary(t *testing.T) {
 	}
 }
 
-func TestWebBareHostnamesUseRegistryDomain(t *testing.T) {
+func TestWebInputsUseRegistryDomain(t *testing.T) {
 	var queried string
 	s, err := New("test", func(_ context.Context, domain string) (registry.Record, []string, error) {
 		queried = domain
@@ -95,6 +95,8 @@ func TestWebBareHostnamesUseRegistryDomain(t *testing.T) {
 		"www.example.org.cn":         "example.org.cn",
 		"site:mail.example.co.uk":    "example.co.uk",
 		"user:secret@www.example.cn": "example.cn",
+		`http//www\.example.com`:     "example.com",
+		`https：//www\.example.com`:   "example.com",
 	} {
 		body, _ := json.Marshal(map[string]string{"input": input})
 		w := httptest.NewRecorder()

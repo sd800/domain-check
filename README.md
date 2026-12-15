@@ -49,7 +49,7 @@ Archives and checksum files are also available on the [Releases page](https://gi
 <details>
 <summary>Build and install from source</summary>
 
-Requires Go 1.27.4 or newer and Git. Run this block from the directory where you want the checkout. It builds the executable, uses the same installer for installation and future zsh sessions, then enables `domain` in the current terminal:
+Requires Go 1.27.5 or newer and Git. Run this block from the directory where you want the checkout. It builds the executable, uses the same installer for installation and future zsh sessions, then enables `domain` in the current terminal:
 
 ```sh
 git clone https://github.com/sd800/domain-check.git &&

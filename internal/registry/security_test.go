@@ -166,6 +166,8 @@ func FuzzDomainCannotInjectWHOISOrURL(f *testing.F) {
 	for _, input := range []string{"example.com", ".github.io", ".com", "cn", ".中国", "auto", "https://www.example.com/private?token=1", "😀.ws", "example.com\r\nother.com", "-h.example", "例子.中国", "a;b.com"} {
 		f.Add(input)
 	}
+	f.Add(`http//www\.example.com`)
+	f.Add(`https：//user:secret@www\.example.com`)
 	f.Fuzz(func(t *testing.T, input string) {
 		domain, err := NormalizeInput(input)
 		if err != nil {

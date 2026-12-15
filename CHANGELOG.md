@@ -1,5 +1,10 @@
 # Changelog
 
+## 26.12.14.1
+
+- Accept URLs with a missing or fullwidth scheme colon and hostnames with escaped dots.
+- Update the build toolchain and Go networking dependencies with security fixes.
+
 ## 26.11.18.1
 
 - Normalize bare hostnames and URLs consistently to their registry-level domains.

@@ -19,6 +19,8 @@ Command names are recognized before query normalization. Bare commands keep prio
 
 The shared input parser strips one leading `site:` prefix and accepts scheme-less URL authorities with user information. Bare hostnames and URL hosts share the ICANN portion of the bundled public suffix data to find the registry-level domain. Full hostname validation precedes this reduction. The rules cover multi-label suffixes, wildcards and exceptions, so a registered name such as `www.com` retains its full name. Private hosting suffixes do not become registry boundaries: `https://user.github.io/` queries `github.io`. A multi-label namespace such as `net.cn` may itself be queried.
 
+The parser accepts a missing or fullwidth colon before a URL scheme's `//`, and reads `\.` in a hostname as a literal dot. For example, `http//www\.example.com` and `https：//www.example.com` both query `example.com`. A hostname-like prefix followed by `//`, such as `example.com//files`, is still treated as a hostname and path.
+
 The first output row contains the ASCII domain. When a safe round-trip Unicode representation exists, an `IDN` / `国际化域名` row follows. The ASCII name remains the primary identity alongside its validated Unicode display. CLI values use no hyperlink escape sequences. Browser values use text nodes, and format detection is disabled for URLs, email addresses, telephone numbers, dates, and addresses.
 
 ## Response interpretation
@@ -166,7 +168,7 @@ The `Website` GitHub Actions workflow validates the site and its redirect behavi
 
 ## Build and release
 
-Use Go 1.27.4 or newer. Release executables require macOS 13 (Ventura) or later. `go.mod` sets the minimum toolchain, and `go.sum` records dependency checksums. GitHub workflows use that version and run tests and vulnerability scanning before publishing. The CLI uses Go's standard network and JSON packages with bounded readers; specialized dependencies cover IDNA/public suffixes, selected legacy encodings, terminal sizing, and Unicode grapheme layout.
+Use Go 1.27.5 or newer. Release executables require macOS 13 (Ventura) or later. `go.mod` sets the minimum toolchain, and `go.sum` records dependency checksums. GitHub workflows use that version and run tests and vulnerability scanning before publishing. The CLI uses Go's standard network and JSON packages with bounded readers; specialized dependencies cover IDNA/public suffixes, selected legacy encodings, terminal sizing, and Unicode grapheme layout.
 
 `make build` creates the `build/bin/domain-check` executable and a `domain` command link. Installation keeps this same arrangement in the selected binary directory: `domain` points to `domain-check`, while LaunchAgents use the resolved executable path. macOS builds use the ad-hoc signing identifier `localhost.domain-check`. `make dist` creates CGO-free macOS Apple Silicon and Intel archives using `-trimpath` and stripped symbols, plus SHA-256 checksums. Archives are named `domain-check_<version>_darwin_apple-silicon.tar.gz` and `domain-check_<version>_darwin_intel.tar.gz`. Each archive contains the `domain-check` executable, README, changelog, MIT License, version file, and this documentation directory. The standalone installer selects the matching chip name automatically and also accepts earlier release naming. It verifies the archive before replacing the executable and command link. Only that explicitly invoked installer configures a standard zsh PATH entry; the CLI and `make install` install no shell behavior.
 

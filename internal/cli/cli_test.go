@@ -70,6 +70,9 @@ func TestURLArgumentsWithLanguageSelectors(t *testing.T) {
 		{"site:example.com", "zh"},
 		{"www.example.com", "zh"},
 		{"--zh", "site:www2.mail.example.com"},
+		{"zh", `http//www\.example.com`},
+		{"zh", "http//www.example.com"},
+		{"zh", `https：//www\.example.com`},
 	} {
 		o, err := parseArgs(args, output.English)
 		if err != nil || o.domain != "example.com" || o.lang != output.Chinese {

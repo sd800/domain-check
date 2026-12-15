@@ -3,12 +3,15 @@ package registry
 import (
 	"fmt"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/net/publicsuffix"
 )
+
+var urlScheme = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*$`)
 
 // NormalizeInput accepts a domain or URL. Registry response names still use
 // strict NormalizeDomain validation and can never be reinterpreted as URLs.
@@ -24,14 +27,23 @@ func NormalizeInput(input string) (string, error) {
 		input = strings.TrimSpace(target)
 	}
 	if !strings.ContainsAny(input, "/?#:@") {
-		host, err := normalizeQueryIdentity(input)
+		host, err := normalizeQueryIdentity(strings.ReplaceAll(input, `\.`, "."))
 		if err != nil {
 			return "", err
 		}
 		return registryDomain(host), nil
 	}
+	if beforeSlashes, tail, ok := strings.Cut(input, "//"); ok {
+		scheme, fullwidthColon := strings.CutSuffix(beforeSlashes, "：")
+		// Without a colon, a hostname-like prefix followed by // keeps its path.
+		looksLikeHostname := strings.Contains(scheme, ".") && !strings.Contains(scheme, "+")
+		if urlScheme.MatchString(scheme) && (fullwidthColon || !looksLikeHostname) {
+			input = scheme + "://" + tail
+		}
+	}
 	value := input
 	scheme, afterColon, _ := strings.Cut(input, ":")
+	authorityStart := len(scheme) + len("://")
 	if !strings.HasPrefix(afterColon, "//") || strings.ContainsAny(scheme, "/?#@") {
 		// Keep mail links distinct from scheme-less credentials.
 		if strings.EqualFold(scheme, "mailto") {
@@ -39,7 +51,9 @@ func NormalizeInput(input string) (string, error) {
 		}
 		// Force authority parsing so a user:password pair is not mistaken for a scheme.
 		value = "//" + strings.TrimPrefix(value, "//")
+		authorityStart = len("//")
 	}
+	value = unescapeHostDots(value, authorityStart)
 	u, err := url.Parse(value)
 	if err != nil || u.Opaque != "" || u.Hostname() == "" {
 		// Do not echo the URL: it may include credentials or private query data.
@@ -55,6 +69,19 @@ func NormalizeInput(input string) (string, error) {
 		}
 	}
 	return registryDomain(host), nil
+}
+
+func unescapeHostDots(value string, authorityStart int) string {
+	if !strings.Contains(value[authorityStart:], `\.`) {
+		return value
+	}
+	authorityEnd := len(value)
+	if index := strings.IndexAny(value[authorityStart:], "/?#"); index >= 0 {
+		authorityEnd = authorityStart + index
+	}
+	// Leave user information, paths, queries, and fragments as written.
+	hostStart := authorityStart + strings.LastIndexByte(value[authorityStart:authorityEnd], '@') + 1
+	return value[:hostStart] + strings.ReplaceAll(value[hostStart:authorityEnd], `\.`, ".") + value[authorityEnd:]
 }
 
 // registryDomain selects the same registry boundary for bare hosts and URLs.
